@@ -90,9 +90,9 @@ partial class Pulse {
   }
  }
  void ShowAmount(){
-  hint.Text=strength.Value==100?"Bypassed at 100%. Lower intensity to use the minimum.":strength.Value==0?"Off at 0%. Raise intensity to use the minimum.":"Sets the weakest vibration. Raise it if light strokes feel faint.";
+  hint.Text=strength.Value==100?"Drawing stays at full power at 100%. Taps ignore this slider.":strength.Value==0?"Off at 0%. Raise intensity to use the minimum.":"Boosts light strokes and holds only. Taps stay unchanged.";
   amount.Text=strength.Value+"%";minimum.Text=floor.Value+"%";
-  mode.Text=strength.Value==100?"Maximum at any pressure":strength.Value==0?"Silent":"Tap output  "+Scale(strength.Value,1,floor.Value).ToString("0%");
+  mode.Text=strength.Value==100?"Maximum at any pressure":strength.Value==0?"Silent":"Tap output  "+TapIntensity(strength.Value).ToString("0%");
  }
  void Put(Control c,string t,int x,int y,int w,int h,int size,bool bold=false,bool card=false){
   c.Text=t;c.SetBounds(Px(x),Px(y),Px(w),Px(h));c.Font=new Font(bold?"Segoe UI Semibold":"Segoe UI",size*zoom,FontStyle.Regular,GraphicsUnit.Pixel);
@@ -123,8 +123,8 @@ partial class Pulse {
   Put(new Label(),"Intensity",42,267,148,36,19,true,true);
   Put(mode,"",176,270,196,32,14,false,true);
   Put(amount,"",372,261,76,44,25,true,true);amount.TextAlign=ContentAlignment.MiddleRight;
-  Put(new Label(),"Controls taps and strokes. 0% is silent. 100% stays at full power.",42,298,408,25,13,false,true);Put(strength,"",37,324,416,38,14,false,true);
-  Put(new Label(),"Minimum vibration",42,369,305,32,17,true,true);
+  Put(new Label(),"Taps use this exact level. Drawing also responds to pressure.",42,298,408,25,13,false,true);Put(strength,"",37,324,416,38,14,false,true);
+  Put(new Label(),"Drawing minimum",42,369,305,32,17,true,true);
   Put(minimum,"",369,367,79,37,19,true,true);minimum.TextAlign=ContentAlignment.MiddleRight;
   Put(floor,"",37,410,416,36,14,false,true);
     Put(hint,"",42,458,298,42,14,false,true);
@@ -132,7 +132,7 @@ partial class Pulse {
   test.FlatStyle=FlatStyle.Flat;test.FlatAppearance.BorderColor=Color.LightGray;test.Cursor=Cursors.Hand;
   test.Click+=delegate{PreviewMinimum();};
   save.Tick+=delegate{SaveLevels();};
-  strength.AccessibleName="Intensity";floor.AccessibleName="Minimum vibration";floor.Maximum=80;
+  strength.AccessibleName="Intensity";floor.AccessibleName="Drawing minimum";floor.Maximum=80;
   strength.Value=(int)settings.GetValue("Strength",75);floor.Value=(int)settings.GetValue("Floor",40);
   strength.ValueChanged+=delegate{Changed();if(strength.Value==0)Stop();};
   floor.ValueChanged+=delegate{Changed();};ShowAmount();
@@ -153,5 +153,6 @@ partial class Pulse {
   using(var p=new Pen(Color.FromArgb(224,223,218))){g.DrawLine(p,43,365,447,365);g.DrawLine(p,28,611,462,611);}
  }
 }
+
 
 
