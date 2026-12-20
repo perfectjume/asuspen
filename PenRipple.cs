@@ -18,7 +18,7 @@ partial class Pulse:Form {
  [DllImport("hid")] static extern int HidP_GetUsages(int type,ushort page,ushort link,ushort[] usages,ref uint count,byte[] data,byte[] report,int len);
  SimpleHapticsController motor;
  SimpleHapticsControllerFeedback tap,hold;
- Label state=new Label(),meter=new Label(),input=new Label();
+ Label state=new Label(),meter=new Pad(),input=new Label();
  TrackBar strength=new TrackBar();
  CheckBox enabled=new CheckBox(),startup=new CheckBox();
  NotifyIcon tray=new NotifyIcon();
@@ -35,31 +35,8 @@ partial class Pulse:Form {
   c.Text=title;c.SetBounds(x,y,width,height);c.Font=new Font("Segoe UI",size);Controls.Add(c);
  }
  Pulse(){
-  Text="PenRipple";BackColor=Color.FromArgb(20,27,39);ForeColor=Color.White;
-  ClientSize=new Size(450,435);FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;
-  StartPosition=FormStartPosition.CenterScreen;AutoScaleMode=AutoScaleMode.Dpi;
-  Place(new Label(),"PenRipple",24,16,240,46,22);
-  Place(enabled,"Haptics on",295,26,140,30,11);
-  enabled.Checked=(int)settings.GetValue("On",1)!=0;
-  enabled.CheckedChanged+=delegate{settings.SetValue("On",enabled.Checked?1:0);Stop();};
-  Place(state,"Touch the blue pad with your pen to connect.",26,70,400,54,11);
-  Place(meter,"Tap or draw here",26,128,398,90,14);
-  meter.TextAlign=ContentAlignment.MiddleCenter;meter.BackColor=Color.FromArgb(37,89,165);
-  meter.Enabled=false;
-  Place(input,"Waiting for pen input",26,228,400,44,10);
-  input.ForeColor=Color.LightSkyBlue;
-  Label amount=new Label();Place(amount,"",26,275,400,29,11);
-  strength.Maximum=100;strength.TickFrequency=10;strength.Value=(int)settings.GetValue("Strength",75);
-  Place(strength,"",20,306,410,42,10);
-  strength.ValueChanged+=delegate{settings.SetValue("Strength",strength.Value);amount.Text="Vibration intensity    "+strength.Value+"%"+(strength.Value==100?"  (constant maximum)":"");if(strength.Value==0)Stop();};
-  amount.Text="Vibration intensity    "+strength.Value+"%"+(strength.Value==100?"  (constant maximum)":"");
-  Place(startup,"Start with Windows",26,354,300,30,11);
-  using(var key=Registry.CurrentUser.OpenSubKey(Run))startup.Checked=key!=null && key.GetValue("PenRipple")!=null;
-  startup.CheckedChanged+=delegate{try{using(var key=Registry.CurrentUser.CreateSubKey(Run)){
-   if(startup.Checked)key.SetValue("PenRipple","\""+Application.ExecutablePath+"\" /tray");else key.DeleteValue("PenRipple",false);
-  }}catch(Exception ex){state.Text=ex.Message;}};
-  Place(new Label(),"Close to keep running. Right-click the tray icon to exit.",26,395,417,30,9);
-  tray.Icon=SystemIcons.Application;tray.Text="PenRipple";tray.DoubleClick+=delegate{Open();};
+  Design();
+  tray.Icon=SystemIcons.Application;tray.Text=Text;tray.DoubleClick+=delegate{Open();};
   tray.ContextMenu=new ContextMenu(new MenuItem[]{new MenuItem("Open PenRipple",delegate{Open();}),new MenuItem("Exit",delegate{quit=true;Close();})});
   tray.Visible=true;ConfigureUpdates();
   timer.Interval=20;timer.Tick+=delegate{Tick();};timer.Start();
@@ -123,8 +100,8 @@ partial class Pulse:Form {
    if(!playing || now-refresh>=(hold==null?85:650) || (motor.IsIntensitySupported && Math.Abs(level-v)>(v<.30?.005:.045) && now-refresh>=35) || !sustained){Send(hold??tap,v);sustained=true;}
   }
   string s=down?"Pressure   "+pressure.ToString("P0"):"Tap or draw here";
-  if(meter.Text!=s)meter.Text=s;
-  input.Text=(raw?"Background listener on":"Local only")+"   •   "+events+" contacts"+(device!=IntPtr.Zero?"   •   HID detected":"");
+  if(meter.Text!=s){meter.Text=s;meter.Invalidate();}
+  input.Text=(raw?"Background listener on":"Local only")+"   •   "+events+(events==1?" contact":" contacts")+(device!=IntPtr.Zero?"   •   HID detected":"");
  }
  void ReadRaw(IntPtr h){
   int header=8+2*IntPtr.Size;uint n=0;
@@ -178,6 +155,8 @@ partial class Pulse:Form {
   }return 0;
  }
 }
+
+
 
 
 

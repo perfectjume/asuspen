@@ -12,9 +12,9 @@ Experimental tray app for tap vibration and pressure-sensitive drawing on a comp
 
 0% is silent. Low levels are boosted. At 1–99%, pressure affects sustained feedback. At 100%, all feedback requests maximum intensity. Holding still requires ongoing pen reports. Feedback stops after 1.2 seconds without input. Background input, intensity control and vibration depend on Windows and the hardware. Physical vibration across apps has not been verified.
 
-## Automatic updates • 1.1.1
+## Automatic updates • 1.2.0
 
-Exit older builds from the tray and run the new installer once. PenRipple checks this repository at launch and every 12 hours. Newer signed builds install automatically and take effect the next time you launch PenRipple. Right-click the tray icon to check manually or turn automatic updates off. If offline, the app keeps working.
+Exit older builds from the tray and run the new installer once. PenRipple checks this repository at launch and every 12 hours. Newer signed builds install automatically and take effect the next time you launch PenRipple. The main window shows the running version beside PenRipple, the latest check result and a Check for updates button. Use Automatic updates to turn background checks on or off. These controls are also available from the tray. If offline, the app keeps working.
 
 Updates use a separate RSA signature verified by the app. The installer itself has no Windows publisher certificate.
 
@@ -30,4 +30,4 @@ For maintainers, increment AssemblyVersion in Updates.cs, rebuild, then run Publ
 
 SHA-256 of the published installer
 
-`E8A488C3F79E8B0FD0E5AA3D0876CC5DD1DCA9EB95F26DFB67D57B2581094157`
+`2C0DF1156F3C03E016E1275859E37F7E07A89076A6595C8CA09232CCFED83D7D`

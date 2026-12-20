@@ -5,7 +5,7 @@ using System.Text;
 using System.Windows.Forms;
 using System.Security.Cryptography;
 using System.Reflection;
-[assembly: AssemblyVersion("1.1.1.0")]
+[assembly: AssemblyVersion("1.2.0.0")]
 partial class Pulse {
  const string Key="<RSAKeyValue><Modulus>6vt0v9ulffSyFOy0+kOGyTOiaNng0xjYAraudHY+ZEWuF7EFJ3TfuS1DkxsnrBfKz/QnQ6DAjlH2Pv9lK5ugLENvq0uDmmomtDJUL7dYwDl6gldqCkUCx5NBwHNEyjGICfIP3pWk/LI5ljtSwydr/fG+6ttlkFU6wdMbO0xwWweP1KGtTdbOlxn/SrrjxDtWIeHpfEaAD9uG3YYx1LQCQMG5iuQ1pcN82++zWWuEHgtosT7FGQaflaBbf080Ww8G96Ibar2wiSQwX7HimhuXk9bgDckJtzbgvJ5ERrr1R7KEcZOssOwe7I6QcJ2oEUA8SfgzGR21YWQJji/hSdO32VhtoamMhlMZ/dnpFdvSsKTgJ3G4FEQ1+cyrCwocIUTcVb+xdK80cwK+Y3XT3exMEV4wH2sKIssPx+UK1hbK0hpBvBjZFEghjImq+GbkJMqJNFiCaByvYp2QYhaeI/mL6Zu5GDlu9UnFEpsdGiXlpGvSShoHk05+0tbdKyTxTYn9</Modulus><Exponent>AQAB</Exponent></RSAKeyValue>";
  const string Feed="https://raw.githubusercontent.com/perfectjume/asuspen/main/update.txt";
@@ -67,7 +67,7 @@ partial class Pulse {
  }
  async void CheckUpdates(bool manual){
   if(busy || quit || (!manual && !automatic.Checked))return;
-  busy=true;
+  busy=true;check.Enabled=false;updateLine.Text="Checking GitHub...";
   try{
    string message="Update installed. Restart PenRipple to use it.";
    if(!updated){
@@ -76,12 +76,13 @@ partial class Pulse {
     Version v;var bytes=Verify(package,out v);
     if(v>Current){
      ReplaceApp(Application.ExecutablePath,bytes,v);
-     updated=true;
+     updated=true;message="v"+v.ToString(3)+" ready. Restart PenRipple.";
     }else message="You're up to date. Version "+Current;
    }
+   updateLine.Text=updated?message:"Up to date   •   "+DateTime.Now.ToShortTimeString();
    if(manual || updated)tray.ShowBalloonTip(6000,"PenRipple",message,ToolTipIcon.Info);
-  }catch(Exception){if(manual && !IsDisposed)tray.ShowBalloonTip(6000,"PenRipple","Could not download, verify or install the update. Try again later.",ToolTipIcon.Warning);}
-  finally{busy=false;}
+  }catch(Exception){if(!IsDisposed)updateLine.Text="Update failed. Try again later.";if(manual && !IsDisposed)tray.ShowBalloonTip(6000,"PenRipple","Could not download, verify or install the update. Try again later.",ToolTipIcon.Warning);}
+  finally{busy=false;if(!IsDisposed)check.Enabled=true;}
  }
  void ConfigureUpdates(){
   string old=Application.ExecutablePath+".previous";
@@ -89,9 +90,13 @@ partial class Pulse {
   automatic=new MenuItem("Automatic updates",delegate{
    automatic.Checked=!automatic.Checked;
    settings.SetValue("AutoUpdate",automatic.Checked?1:0);
-   if(automatic.Checked)CheckUpdates(false);
+   autoBox.Checked=automatic.Checked;
+   if(automatic.Checked)CheckUpdates(false);else updateLine.Text="Automatic checks off";
   });
   automatic.Checked=(int)settings.GetValue("AutoUpdate",1)!=0;
+  autoBox.Checked=automatic.Checked;
+  if(!automatic.Checked)updateLine.Text="Automatic checks off";
+  autoBox.CheckedChanged+=delegate{if(autoBox.Checked!=automatic.Checked)automatic.PerformClick();};
   tray.ContextMenu.MenuItems.Add(1,new MenuItem("Check for updates ("+Current.ToString(3)+")",delegate{CheckUpdates(true);}));
   tray.ContextMenu.MenuItems.Add(2,automatic);
   checks.Interval=5000;
@@ -99,6 +104,7 @@ partial class Pulse {
   checks.Start();
  }
 }
+
 
 
 
