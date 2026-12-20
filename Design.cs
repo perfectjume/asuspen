@@ -78,7 +78,7 @@ partial class Pulse {
    var g=e.Graphics;Prepare(g);g.Clear(Paper);
    Round(g,Black,0,0,441,133,20);
    using(var b=new SolidBrush(Color.FromArgb(65,64,65)))for(int x=249;x<430;x+=13)for(int y=14;y<124;y+=13)g.FillEllipse(b,x,y,2,2);
-   bool live=Text.StartsWith("Pressure");
+   bool live=Text.StartsWith("Pressure") || Text.StartsWith("Contact");
    g.TranslateTransform(352,67);g.RotateTransform(-29);
    for(int i=0;i<12;i++){
     float w=16+i*13,h=9+i*7;
@@ -87,7 +87,7 @@ partial class Pulse {
    g.ResetTransform();g.ScaleTransform(zoom,zoom);
    Write(g,"P E N   T E S T",new Rectangle(24,19,210,22),12,Color.FromArgb(255,143,99),true);
    Write(g,Text,new Rectangle(23,43,262,42),25,Color.White,true);
-   Write(g,live?"Pressure detected":"Try a light stroke",new Rectangle(25,88,230,24),15,Color.LightGray);
+   Write(g,live?"Tip contact detected":Text=="Hover only"?"No tip contact reported":"Try a light stroke",new Rectangle(25,88,230,24),15,Color.LightGray);
   }
  }
  void ShowAmount(){
@@ -159,6 +159,7 @@ partial class Pulse {
   using(var p=new Pen(Color.FromArgb(224,223,218))){foreach(int y in new[]{346,436,538})g.DrawLine(p,43,y,447,y);g.DrawLine(p,28,734,462,734);}
  }
 }
+
 
 
 

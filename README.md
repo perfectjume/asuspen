@@ -15,9 +15,9 @@ Experimental tray app for tap vibration and pressure-sensitive drawing on a comp
 - **Drawing minimum** boosts light strokes when drawing intensity is between 1% and 99%.
 - **Hold vibration** controls sustained contact after about 170 ms without detected movement.
 
-Set tap, drawing or hold to 0% to disable that effect independently. Use Haptics to mute all three. Movement detection depends on pen position reports. Holding still requires ongoing pen reports. Feedback stops after 1.2 seconds without input. Background input, intensity control and vibration depend on Windows and the hardware. Physical vibration across apps has not been verified.
+Set tap, drawing or hold to 0% to disable that effect independently. Use Haptics to mute all three. The test pad distinguishes contact at zero pressure, very light pressure and hover. A tip contact flag or positive pressure can start feedback. If the device reports hover alone, PenRipple cannot tell whether the tip is touching the glass. Movement detection depends on pen position reports. Holding still requires ongoing pen reports. Feedback stops after 1.2 seconds without input. Background input, intensity control and vibration depend on Windows and the hardware. Physical vibration across apps has not been verified.
 
-## Automatic updates • 1.5.0
+## Automatic updates • 1.5.1
 
 Exit older builds from the tray and run the new installer once. PenRipple checks this repository at launch and every 12 hours. Newer signed builds install automatically and take effect the next time you launch PenRipple. The main window shows the running version beside PenRipple, the latest check result and a Check for updates button. Use Automatic updates to turn background checks on or off. These controls are also available from the tray. If offline, the app keeps working.
 
@@ -35,4 +35,4 @@ For maintainers, increment AssemblyVersion in Updates.cs, rebuild, then run Publ
 
 SHA-256 of the published installer
 
-`5D1E8810923224955AB9151FC1065D725D6C45A27E8C15E8CF1FD0670F2E71D1`
+`B6870FB5E4102B4237FFDA3F35819CD41853D11A36BB45D87BC1093B22F141B1`
