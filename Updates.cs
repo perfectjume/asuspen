@@ -5,7 +5,7 @@ using System.Text;
 using System.Windows.Forms;
 using System.Security.Cryptography;
 using System.Reflection;
-[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.1.1.0")]
 partial class Pulse {
  const string Key="<RSAKeyValue><Modulus>6vt0v9ulffSyFOy0+kOGyTOiaNng0xjYAraudHY+ZEWuF7EFJ3TfuS1DkxsnrBfKz/QnQ6DAjlH2Pv9lK5ugLENvq0uDmmomtDJUL7dYwDl6gldqCkUCx5NBwHNEyjGICfIP3pWk/LI5ljtSwydr/fG+6ttlkFU6wdMbO0xwWweP1KGtTdbOlxn/SrrjxDtWIeHpfEaAD9uG3YYx1LQCQMG5iuQ1pcN82++zWWuEHgtosT7FGQaflaBbf080Ww8G96Ibar2wiSQwX7HimhuXk9bgDckJtzbgvJ5ERrr1R7KEcZOssOwe7I6QcJ2oEUA8SfgzGR21YWQJji/hSdO32VhtoamMhlMZ/dnpFdvSsKTgJ3G4FEQ1+cyrCwocIUTcVb+xdK80cwK+Y3XT3exMEV4wH2sKIssPx+UK1hbK0hpBvBjZFEghjImq+GbkJMqJNFiCaByvYp2QYhaeI/mL6Zu5GDlu9UnFEpsdGiXlpGvSShoHk05+0tbdKyTxTYn9</Modulus><Exponent>AQAB</Exponent></RSAKeyValue>";
  const string Feed="https://raw.githubusercontent.com/perfectjume/asuspen/main/update.txt";
@@ -25,6 +25,7 @@ partial class Pulse {
   return Convert.FromBase64String(lines[1]);
  }
  static string Fetch(){
+  ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
   var request=(HttpWebRequest)WebRequest.Create(Feed);
   request.Timeout=request.ReadWriteTimeout=15000;
   request.AllowAutoRedirect=false;
@@ -98,4 +99,6 @@ partial class Pulse {
   checks.Start();
  }
 }
+
+
 
