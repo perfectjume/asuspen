@@ -72,7 +72,7 @@ partial class Pulse:Form {
  }
  void Contact(bool pressed,double p){
   last=Environment.TickCount;pressure=Math.Min(1,p);
-  if(pressed && !down){began=last;sustained=false;events++;Send(tap??hold,Scale(strength.Value,1,floor.Value));}
+  if(pressed && !down){previewing=false;began=last;sustained=false;events++;Send(tap??hold,Scale(strength.Value,1,floor.Value));}
   if(!pressed && down){if(last-began>=42 || tap==null)Stop();else playing=false;}
   down=pressed;
  }
@@ -94,6 +94,7 @@ partial class Pulse:Form {
  }
  void Tick(){
   int now=Environment.TickCount;
+  if(previewing && now-previewAt>=250){previewing=false;Stop();}
   if(down && now-last>1200){down=false;Stop();}
   if(down && now-began>=42 && motor!=null){
    double v=Scale(strength.Value,pressure,floor.Value);
@@ -101,7 +102,7 @@ partial class Pulse:Form {
   }
   string s=down?"Pressure   "+pressure.ToString("P0"):"Tap or draw here";
   if(meter.Text!=s){meter.Text=s;meter.Invalidate();}
-  input.Text=(raw?"Background listener on":"Local only")+"   •   "+events+(events==1?" contact":" contacts")+(device!=IntPtr.Zero?"   •   HID detected":"");
+
  }
  void ReadRaw(IntPtr h){
   int header=8+2*IntPtr.Size;uint n=0;
@@ -141,20 +142,21 @@ partial class Pulse:Form {
  }
  protected override void OnFormClosing(FormClosingEventArgs e){
   if(!quit && e.CloseReason==CloseReason.UserClosing){e.Cancel=true;Hide();return;}
-  quit=true;checks.Dispose();Stop();tray.Dispose();settings.Dispose();base.OnFormClosing(e);
+  quit=true;if(save.Enabled)SaveLevels();save.Dispose();checks.Dispose();Stop();tray.Dispose();settings.Dispose();base.OnFormClosing(e);
  }
  [STAThread] static int Main(string[] args){
   if(args.Length==2 && args[0]=="/verify")return VerifyTest(args[1]);
   if(Array.IndexOf(args,"/test")>=0)return TestCurve()?0:1;
   bool first;using(var gate=new System.Threading.Mutex(true,"Local\\PenRippleApp",out first)){
    if(!first){MessageBox.Show("PenRipple is running. Double-click its tray icon to open it.");return 0;}
-   Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);
+   SetProcessDPIAware();Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);
    var app=new Pulse();var handle=app.Handle;
    if(Array.IndexOf(args,"/install")>=0)app.startup.Checked=true;
    if(Array.IndexOf(args,"/tray")>=0){app.FormClosed+=delegate{Application.ExitThread();};Application.Run();}else Application.Run(app);
   }return 0;
  }
 }
+
 
 
 
