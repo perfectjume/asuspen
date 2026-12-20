@@ -20,7 +20,7 @@ partial class Pulse {
   if(motor==null){state.Text="Touch the test pad with your pen first.";return;}
   if(hold==null && tap==null){state.Text="No compatible pen effect available.";return;}
   Stop();Send(hold??tap,floor.Value/100.0);
-  if(playing){previewing=true;previewAt=Environment.TickCount;state.Text=motor.IsIntensitySupported?"Test sent at "+floor.Value+"%. Raise the minimum if too faint.":"This pen reports fixed intensity.";}
+  if(playing){previewing=true;previewAt=Now;state.Text=motor.IsIntensitySupported?"Test sent at "+floor.Value+"%. Raise the minimum if too faint.":"This pen reports fixed intensity.";}
  }
  static Color Paper=Color.FromArgb(246,245,241),Black=Color.FromArgb(30,30,32),Gray=Color.FromArgb(95,96,101),Orange=Color.FromArgb(242,79,28);
  Label updateLine=new Label(),amount=new Label(),mode=new Label(),minimum=new Label();
@@ -159,6 +159,7 @@ partial class Pulse {
   using(var p=new Pen(Color.FromArgb(224,223,218))){foreach(int y in new[]{346,436,538})g.DrawLine(p,43,y,447,y);g.DrawLine(p,28,734,462,734);}
  }
 }
+
 
 
 
