@@ -51,8 +51,8 @@ class Pulse:Form {
   Label amount=new Label();Place(amount,"",26,275,400,29,11);
   strength.Maximum=100;strength.TickFrequency=10;strength.Value=(int)settings.GetValue("Strength",75);
   Place(strength,"",20,306,410,42,10);
-  strength.ValueChanged+=delegate{settings.SetValue("Strength",strength.Value);amount.Text="Vibration intensity    "+strength.Value+"%";if(strength.Value==0)Stop();};
-  amount.Text="Vibration intensity    "+strength.Value+"%";
+  strength.ValueChanged+=delegate{settings.SetValue("Strength",strength.Value);amount.Text="Vibration intensity    "+strength.Value+"%"+(strength.Value==100?"  (constant maximum)":"");if(strength.Value==0)Stop();};
+  amount.Text="Vibration intensity    "+strength.Value+"%"+(strength.Value==100?"  (constant maximum)":"");
   Place(startup,"Start with Windows",26,354,300,30,11);
   using(var key=Registry.CurrentUser.OpenSubKey(Run))startup.Checked=key!=null && key.GetValue("PenRipple")!=null;
   startup.CheckedChanged+=delegate{try{using(var key=Registry.CurrentUser.CreateSubKey(Run)){
@@ -95,17 +95,32 @@ class Pulse:Form {
  }
  void Contact(bool pressed,double p){
   last=Environment.TickCount;pressure=Math.Min(1,p);
-  if(pressed && !down){began=last;sustained=false;events++;Send(tap??hold,strength.Value/100.0);}
+  if(pressed && !down){began=last;sustained=false;events++;Send(tap??hold,Scale(strength.Value,1));}
   if(!pressed && down){if(last-began>=42 || tap==null)Stop();else playing=false;}
   down=pressed;
  }
- static double Scale(int intensity,double p){return intensity/100.0*(.24+.76*Math.Sqrt(p));}
+ static double Scale(int intensity,double p){
+  if(intensity==0)return 0;
+  if(intensity==100)return 1;
+  double raw=intensity/100.0*(.24+.76*Math.Sqrt(p));
+  // Lift faint signals, meeting the original curve at 30% output.
+  return raw<.30 ? .12+.60*raw : raw;
+ }
+ static bool TestCurve(){
+  for(int i=0;i<=100;i++)for(int j=0;j<=100;j++){
+   double p=j/100.0,v=Scale(i,p);
+   if(v>1 || (i==0 && v!=0) || (i>0 && (v<=.12 || v<=Scale(i-1,p))))return false;
+   if(i==100 && v!=1)return false;
+   if(i>0 && i<100 && j>0 && v<=Scale(i,(j-1)/100.0))return false;
+  }
+  return Math.Abs(Scale(5,1)-.15)<1e-9 && Scale(30,1)==.30 && Scale(100,1)==1;
+ }
  void Tick(){
   int now=Environment.TickCount;
   if(down && now-last>1200){down=false;Stop();}
   if(down && now-began>=42 && motor!=null){
    double v=Scale(strength.Value,pressure);
-   if(!playing || now-refresh>=(hold==null?85:650) || (motor.IsIntensitySupported && Math.Abs(level-v)>.045 && now-refresh>=35) || !sustained){Send(hold??tap,v);sustained=true;}
+   if(!playing || now-refresh>=(hold==null?85:650) || (motor.IsIntensitySupported && Math.Abs(level-v)>(v<.30?.005:.045) && now-refresh>=35) || !sustained){Send(hold??tap,v);sustained=true;}
   }
   string s=down?"Pressure   "+pressure.ToString("P0"):"Tap or draw here";
   if(meter.Text!=s)meter.Text=s;
@@ -140,7 +155,7 @@ class Pulse:Form {
     if(GetPointerPenInfo(id,info)){
      bool fresh=motor==null;
      if((fresh && m.Msg!=0x245) || (m.Msg==0x246 && !down))Bind(id);
-     if(fresh && motor!=null && down)Send(tap??hold,strength.Value/100.0);
+     if(fresh && motor!=null && down)Send(tap??hold,Scale(strength.Value,1));
      if(m.Msg!=0x249)Contact((BitConverter.ToInt32(info,12)&4)!=0,BitConverter.ToUInt32(info,IntPtr.Size==8?104:96)/1024.0);
     }
    }
@@ -152,7 +167,7 @@ class Pulse:Form {
   Stop();tray.Dispose();settings.Dispose();base.OnFormClosing(e);
  }
  [STAThread] static int Main(string[] args){
-  if(Array.IndexOf(args,"/test")>=0)return Scale(100,1)==1 && Scale(75,.8)>Scale(75,.2) && Scale(0,1)==0?0:1;
+  if(Array.IndexOf(args,"/test")>=0)return TestCurve()?0:1;
   bool first;using(var gate=new System.Threading.Mutex(true,"Local\\PenRippleApp",out first)){
    if(!first){MessageBox.Show("PenRipple is running. Double-click its tray icon to open it.");return 0;}
    Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);
@@ -162,5 +177,7 @@ class Pulse:Form {
   }return 0;
  }
 }
+
+
 
 
