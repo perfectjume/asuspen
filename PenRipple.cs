@@ -7,7 +7,7 @@ using Windows.Devices.Input;
 using Windows.Devices.Haptics;
 using W=Windows.Devices.Haptics.KnownSimpleHapticsControllerWaveforms;
 
-class Pulse:Form {
+partial class Pulse:Form {
  [StructLayout(LayoutKind.Sequential)] struct Device {public ushort page,usage; public uint flags; public IntPtr target;}
  [DllImport("user32")] static extern bool RegisterRawInputDevices(Device[] d,uint count,int size);
  [DllImport("user32")] static extern uint GetRawInputData(IntPtr h,uint cmd,byte[] b,ref uint n,int header);
@@ -61,7 +61,7 @@ class Pulse:Form {
   Place(new Label(),"Close to keep running. Right-click the tray icon to exit.",26,395,417,30,9);
   tray.Icon=SystemIcons.Application;tray.Text="PenRipple";tray.DoubleClick+=delegate{Open();};
   tray.ContextMenu=new ContextMenu(new MenuItem[]{new MenuItem("Open PenRipple",delegate{Open();}),new MenuItem("Exit",delegate{quit=true;Close();})});
-  tray.Visible=true;
+  tray.Visible=true;ConfigureUpdates();
   timer.Interval=20;timer.Tick+=delegate{Tick();};timer.Start();
  }
  void Open(){Show();WindowState=FormWindowState.Normal;Activate();}
@@ -164,9 +164,10 @@ class Pulse:Form {
  }
  protected override void OnFormClosing(FormClosingEventArgs e){
   if(!quit && e.CloseReason==CloseReason.UserClosing){e.Cancel=true;Hide();return;}
-  Stop();tray.Dispose();settings.Dispose();base.OnFormClosing(e);
+  quit=true;checks.Dispose();Stop();tray.Dispose();settings.Dispose();base.OnFormClosing(e);
  }
  [STAThread] static int Main(string[] args){
+  if(args.Length==2 && args[0]=="/verify")return VerifyTest(args[1]);
   if(Array.IndexOf(args,"/test")>=0)return TestCurve()?0:1;
   bool first;using(var gate=new System.Threading.Mutex(true,"Local\\PenRippleApp",out first)){
    if(!first){MessageBox.Show("PenRipple is running. Double-click its tray icon to open it.");return 0;}
@@ -177,6 +178,7 @@ class Pulse:Form {
   }return 0;
  }
 }
+
 
 
 

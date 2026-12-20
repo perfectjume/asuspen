@@ -10,7 +10,13 @@ Experimental tray app for tap vibration and pressure-sensitive drawing on a comp
 2. Touch the blue pad with your pen to connect. Repeat after restarting or reconnecting the pen.
 3. Set the intensity and try drawing in another app. Close the window to keep PenRipple running. Double-click the tray icon to reopen it.
 
-0% is off. From 1% to 99%, taps use the selected level and sustained contact responds to pressure. Signals below 30% get a boost, so a 5% tap requests 15% power. At 100%, taps, drawing and holds request maximum Windows intensity regardless of pressure. Actual motor output depends on the driver and hardware. Holding still requires ongoing pen reports. Feedback stops after 1.2 seconds without input. Background input, intensity control and vibration depend on Windows and the hardware. Physical vibration across apps has not been verified.
+0% is silent. Low levels are boosted. At 1–99%, pressure affects sustained feedback. At 100%, all feedback requests maximum intensity. Holding still requires ongoing pen reports. Feedback stops after 1.2 seconds without input. Background input, intensity control and vibration depend on Windows and the hardware. Physical vibration across apps has not been verified.
+
+## Automatic updates • 1.1.0
+
+Exit older builds from the tray and run the new installer once. PenRipple checks this repository at launch and every 12 hours. Newer signed builds install automatically and take effect the next time you launch PenRipple. Right-click the tray icon to check manually or turn automatic updates off. If offline, the app keeps working.
+
+Updates use a separate RSA signature verified by the app. The installer itself has no Windows publisher certificate.
 
 ## Installation and removal
 
@@ -20,6 +26,8 @@ Setup places PenRipple.exe in your user Start menu Programs folder and enables s
 
 Run build.ps1 from Windows PowerShell on Windows 11 with the .NET Framework 4.x compiler and Windows metadata installed. Run PenRippleSetup.exe /test to test extraction and pressure scaling without installing.
 
+For maintainers, increment AssemblyVersion in Updates.cs, rebuild, then run Publish.ps1 from the project directory on the original Windows signing account. Run PenRipple.exe /verify update.txt and check for exit code 0. Commit update.txt, the installer, updated checksum and source together. Losing the signing key requires a manual reinstall to trust a replacement key.
+
 SHA-256 of the published installer
 
-`ECC1460E2F030A379D5E0CC2879AB7FDF5A27296ED89D8D7B163A42EF9AC1D7E`
+`550414177E970FB230565A3D9D6259DDDF44C2A929A69A2FB568C8CF4ACED60C`
