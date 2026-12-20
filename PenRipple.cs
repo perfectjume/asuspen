@@ -54,10 +54,10 @@ partial class Pulse:Form {
   tap=hold=null;
   foreach(var f in motor.SupportedFeedback){
    uint w=f.Waveform;
-   if(w==W.Click || (tap==null && (w==W.Press || w==W.Success)))tap=f;
+   if(w==W.Click || (tap==null && (w==W.Press || w==W.Success || w==W.Step || w==W.Collide || w==W.Hover)))tap=f;
    if(w==W.BuzzContinuous || (hold==null && (w==W.InkContinuous || w==W.PencilContinuous || w==W.RumbleContinuous || w==W.MarkerContinuous || w==W.BrushContinuous)))hold=f;
   }
-  state.Text=(hold!=null?"Continuous feedback available":tap!=null?"Pulse feedback only":"No compatible effects")+(motor.IsIntensitySupported?" • adjustable intensity":" • fixed intensity");
+  state.Text=(hold!=null?"Continuous feedback available":tap!=null?"Tap only - no continuous effect":"No compatible effects")+(motor.IsIntensitySupported?" • adjustable intensity":" • fixed intensity");
  }
  void Stop(){
   if(playing && motor!=null)try{motor.StopFeedback();}catch{motor=null;}
@@ -68,6 +68,8 @@ partial class Pulse:Form {
   try{
    if(motor.IsIntensitySupported)motor.SendHapticFeedback(f,value);else motor.SendHapticFeedback(f);
    playing=true;level=value;refresh=Now;
+   string status=(f==tap?"Pulse":"Continuous")+" sent  •  "+(motor.IsIntensitySupported?value.ToString("P0"):"fixed power");
+   if(state.Text!=status)state.Text=status;
   }catch(Exception ex){Stop();motor=null;state.Text="Touch the pad to reconnect. Windows error "+ex.HResult.ToString("X");}
  }
  static readonly System.Diagnostics.Stopwatch clock=System.Diagnostics.Stopwatch.StartNew();
@@ -98,10 +100,18 @@ partial class Pulse:Form {
  }
  void Contact(bool pressed,double p){
   last=Now;pressure=Math.Min(1,p);
-  if(pressed && !down){if(previewing)Stop();previewing=false;hidPos=winPos=moved=false;began=last;sustained=false;events++;Send(tap??hold,TapIntensity(taps.Value));}
-  if(!pressed && down){if(sustained || tap==null)Stop();else playing=false;}
+  if(pressed && !down){if(previewing)Stop();previewing=false;hidPos=winPos=moved=false;began=last;sustained=false;events++;StartDrawing();}
+  if(!pressed && down){
+   Stop();
+   if(IsTap(last-began,moved) && tap!=null){Send(tap,TapIntensity(taps.Value));playing=false;}
+  }
   down=pressed;
  }
+ void StartDrawing(){
+  Send(hold,Scale(strength.Value,pressure,floor.Value));
+  sustained=playing;
+ }
+ static bool IsTap(int age,bool motion){return !motion && age>=0 && age<170;}
  bool hidPos,winPos,moved;
  int hx,hy,wx,wy,motionAt;
  void Position(int x,int y,bool hid){
@@ -113,9 +123,9 @@ partial class Pulse:Form {
   if(hid){hx=x;hy=y;hidPos=true;}else{wx=x;wy=y;winPos=true;}
  }
  static int Phase(int age,bool motion,int idle){
-  if(age<0)return 0;
+  if(age<170)return 1;
   if(motion && idle<170)return 1;
-  return age>=55?2:0;
+  return 2;
  }
  static double Output(int phase,int tapLevel,int drawLevel,int minimum,int holdLevel,double p){
   return phase==0?TapIntensity(tapLevel):phase==1?Scale(drawLevel,p,minimum):holdLevel/100.0;
@@ -132,7 +142,7 @@ partial class Pulse:Form {
   if(!ContactSignal(true,0,false,100) || !ContactSignal(false,1,false,100) || ContactSignal(false,0,false,0) || !ContactSignal(false,0,true,8) || ContactSignal(false,0,true,40))return false;
   if(Output(1,0,100,0,0,0)!=1 || Output(2,0,0,0,100,0)!=1)return false;
   if(!PreferRaw(true,5) || PreferRaw(true,20) || PreferRaw(false,0))return false;
-  if(Phase(0,true,0)!=1 || Phase(5,false,0)!=0 || Phase(55,false,0)!=2 || Phase(10,true,0)!=1 || Phase(80,true,10)!=1 || Phase(220,true,180)!=2 || Phase(220,false,0)!=2)return false;
+  if(Phase(0,true,0)!=1 || Phase(0,false,0)!=1 || Phase(55,false,0)!=1 || Phase(170,false,0)!=2 || !IsTap(75,false) || IsTap(75,true) || IsTap(180,false) || Phase(10,true,0)!=1 || Phase(80,true,10)!=1 || Phase(220,true,180)!=2 || Phase(220,false,0)!=2)return false;
   for(int i=0;i<=100;i++)for(int j=0;j<=100;j++){
    if(Output(0,i,j,j,j,.5)!=i/100.0 || Output(2,j,j,j,i,.5)!=i/100.0 || Output(1,j,i,25,j,.5)!=Scale(i,.5,25))return false;
    if(TapIntensity(i)!=i/100.0)return false;
@@ -150,10 +160,14 @@ partial class Pulse:Form {
   if(down && motor!=null){
    int phase=Phase(now-began,moved,now-motionAt);
    double v=Output(phase,taps.Value,strength.Value,floor.Value,stationary.Value,pressure);
-   if(phase==0){/* Leave the initial tap playing until motion or hold. */}
-   else if(v<=0){Stop();sustained=false;}
-   else
-   if(!playing || now-refresh>=(hold==null?85:650) || (motor.IsIntensitySupported && Math.Abs(level-v)>(phase==2?.001:.004) && now-refresh>=8) || !sustained){Send(hold??tap,v);sustained=true;}
+   if(v<=0){Stop();sustained=false;}
+   else if(enabled.Checked){
+    bool changed=motor.IsIntensitySupported && Math.Abs(level-v)>(phase==2?.001:.004) && now-refresh>=8;
+    if(hold!=null && (!playing || now-refresh>=650 || changed || !sustained)){
+     Send(hold,v);
+     sustained=playing;
+    }
+   }
   }
   if(!Visible)return;
   string s=down?(pressure==0?"Contact at 0%":pressure<.01?"Pressure <1%":"Pressure "+pressure.ToString("P0")):near && now-nearAt<250?"Hover only":"Tap or draw here";
@@ -194,7 +208,7 @@ partial class Pulse:Form {
     if(GetPointerPenInfo(id,info)){
      bool fresh=motor==null;
      if((fresh && m.Msg!=0x245) || (m.Msg==0x246 && !down))Bind(id);
-     if(fresh && motor!=null && down)Send(tap??hold,TapIntensity(taps.Value));
+     if(fresh && motor!=null && down && m.Msg!=0x247)StartDrawing();
      int flags=BitConverter.ToInt32(info,12);
      bool contact=(flags&4)!=0 || m.Msg==0x246;
      int offset=IntPtr.Size==8?104:96;
@@ -223,6 +237,8 @@ partial class Pulse:Form {
   }return 0;
  }
 }
+
+
 
 
 

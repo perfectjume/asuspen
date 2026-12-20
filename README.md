@@ -10,14 +10,14 @@ Experimental tray app for tap vibration and pressure-sensitive drawing on a comp
 2. Touch the blue pad with your pen to connect. Repeat after restarting or reconnecting the pen.
 3. Set the intensity and try drawing in another app. Close the window to keep PenRipple running. Double-click the tray icon to reopen it.
 
-- **Tap vibration** controls first contact, including the start of a stroke.
+- **Tap vibration** controls an extra click on lift after a stationary tap shorter than 170 ms.
 - **Drawing intensity** controls moving strokes. At 100% drawing stays at full power.
 - **Drawing minimum** boosts light strokes when drawing intensity is between 1% and 99%.
-- **Hold vibration** controls sustained contact after 55 ms of initial stationary contact or 170 ms after movement stops.
+- **Hold vibration** controls sustained contact after 170 ms of initial stationary contact or 170 ms after movement stops.
 
-Set tap, drawing or hold to 0% to disable that effect independently. Use Haptics to mute all three. Drawing starts on detected movement. Pressure updates are handled on incoming pen reports. The test pad distinguishes contact at zero pressure, very light pressure and hover. A tip contact flag or positive pressure can start feedback. If the device reports hover alone, PenRipple cannot tell whether the tip is touching the glass. Movement detection depends on pen position reports. Holding still requires ongoing pen reports. Feedback stops after 1.2 seconds without input. Background input, intensity control and vibration depend on Windows and the hardware. Physical vibration across apps has not been verified.
+Set tap, drawing or hold to 0% to disable that effect independently. Use Haptics to mute all three. Continuous drawing feedback starts immediately on tip contact, even at zero reported pressure. This includes the initial contact of a tap. There are no repeated light-touch clicks. Pressure updates are handled on incoming pen reports. The test pad distinguishes contact at zero pressure, very light pressure and hover. A tip contact flag or positive pressure can start feedback. If the device reports hover alone, PenRipple cannot tell whether the tip is touching the glass. Movement detection depends on pen position reports. Holding still requires ongoing pen reports. Feedback stops after 1.2 seconds without input. Background input, intensity control and vibration depend on Windows and the hardware. Physical vibration across apps has not been verified.
 
-## Automatic updates • 1.5.2
+## Automatic updates • 1.5.4
 
 Exit older builds from the tray and run the new installer once. PenRipple checks this repository at launch and every 12 hours. Newer signed builds install automatically and take effect the next time you launch PenRipple. The main window shows the running version beside PenRipple, the latest check result and a Check for updates button. Use Automatic updates to turn background checks on or off. These controls are also available from the tray. If offline, the app keeps working.
 
@@ -35,4 +35,4 @@ For maintainers, increment AssemblyVersion in Updates.cs, rebuild, then run Publ
 
 SHA-256 of the published installer
 
-`85616FF97AA0A33F17D5474FD6E0330DD82CCE9FBC5337BAE82E21D8649722BF`
+`31A05BF0D87F358BFE2E077A8902374CE4B4EF230832C3598E6C305ACA92A78E`

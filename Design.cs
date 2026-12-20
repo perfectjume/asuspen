@@ -126,13 +126,13 @@ partial class Pulse {
   enabled.Checked=(int)settings.GetValue("On",1)!=0;
   enabled.CheckedChanged+=delegate{settings.SetValue("On",enabled.Checked?1:0);Stop();};
   Put(meter,"Tap or draw here",24,74,442,134,16);
-  Put(state,"Touch the pad with your pen to connect.",25,210,442,40,14);
-  Row("Tap vibration","First contact only. Set to 0% for silent taps.",taps,tapAmount,260);
-  Row("Drawing intensity","Moving strokes respond to pressure. 100% stays at full power.",strength,amount,350);
+  Put(state,"Touch the pad with your pen to connect.",25,210,442,40,13);
+  Row("Tap vibration","Extra click when you lift after a short, still tap.",taps,tapAmount,260);
+  Row("Drawing intensity","Starts on tip contact, even when pressure reads 0%.",strength,amount,350);
   Row("Drawing minimum",null,floor,minimum,440);
   Put(hint,"",42,501,295,29,13,false,true);
   var test=new Button();Put(test,"Test min",348,500,98,31,14,true,true);
-  Row("Hold vibration","Steady vibration when the pen rests in place.",stationary,holdAmount,542);
+  Row("Hold vibration","Vibration when the pen rests in place.",stationary,holdAmount,542);
   test.FlatStyle=FlatStyle.Flat;test.FlatAppearance.BorderColor=Color.LightGray;test.Cursor=Cursors.Hand;
   test.Click+=delegate{PreviewMinimum();};
   save.Tick+=delegate{SaveLevels();};
@@ -159,6 +159,8 @@ partial class Pulse {
   using(var p=new Pen(Color.FromArgb(224,223,218))){foreach(int y in new[]{346,436,538})g.DrawLine(p,43,y,447,y);g.DrawLine(p,28,734,462,734);}
  }
 }
+
+
 
 
 
