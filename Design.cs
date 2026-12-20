@@ -12,11 +12,11 @@ partial class Pulse {
  static int Logical(int x){return (int)Math.Round(x/zoom);}
  Label hint=new Label();
  Timer save=new Timer{Interval=300};
- void SaveLevels(){save.Stop();settings.SetValue("Strength",strength.Value);settings.SetValue("Floor",floor.Value);}
+ void SaveLevels(){save.Stop();settings.SetValue("Strength",strength.Value);settings.SetValue("Floor",floor.Value);settings.SetValue("TapLevel",taps.Value);settings.SetValue("HoldLevel",stationary.Value);}
  void Changed(){save.Stop();save.Start();ShowAmount();}
  bool previewing;int previewAt;
  void PreviewMinimum(){
-  if(!enabled.Checked || strength.Value==0 || floor.Value==0){state.Text="Turn on haptics and raise both sliders above zero.";return;}
+  if(!enabled.Checked || strength.Value==0 || floor.Value==0){state.Text="Turn on haptics and raise both drawing levels above zero.";return;}
   if(motor==null){state.Text="Touch the test pad with your pen first.";return;}
   if(hold==null && tap==null){state.Text="No compatible pen effect available.";return;}
   Stop();Send(hold??tap,floor.Value/100.0);
@@ -26,7 +26,8 @@ partial class Pulse {
  Label updateLine=new Label(),amount=new Label(),mode=new Label(),minimum=new Label();
  Button check=new Button();
  Switch autoBox=new Switch();
- Rail floor=new Rail();
+ Rail floor=new Rail(),taps=new Rail(),stationary=new Rail();
+ Label tapAmount=new Label(),holdAmount=new Label();
  static void Round(Graphics g,Color c,int x,int y,int w,int h,int r){
   using(var b=new SolidBrush(c))using(var p=new GraphicsPath()){
    int d=2*r;p.AddArc(x,y,d,d,180,90);p.AddArc(x+w-d,y,d,d,270,90);p.AddArc(x+w-d,y+h-d,d,d,0,90);p.AddArc(x,y+h-d,d,d,90,90);p.CloseFigure();g.FillPath(b,p);
@@ -90,9 +91,15 @@ partial class Pulse {
   }
  }
  void ShowAmount(){
-  hint.Text=strength.Value==100?"Drawing stays at full power at 100%. Taps ignore this slider.":strength.Value==0?"Off at 0%. Raise intensity to use the minimum.":"Boosts light strokes and holds only. Taps stay unchanged.";
+  hint.Text=strength.Value==100?"Full power overrides this minimum.":strength.Value==0?"Drawing is muted.":"Boosts light strokes only.";
+  tapAmount.Text=taps.Value+"%";holdAmount.Text=stationary.Value+"%";
   amount.Text=strength.Value+"%";minimum.Text=floor.Value+"%";
-  mode.Text=strength.Value==100?"Maximum at any pressure":strength.Value==0?"Silent":"Tap output  "+TapIntensity(strength.Value).ToString("0%");
+ }
+ void Row(string title,string note,Rail rail,Label number,int y){
+  Put(new Label(),title,41,y,190,29,17,true,true);
+  Put(number,"",370,y,78,29,18,true,true);number.TextAlign=ContentAlignment.MiddleRight;
+  Put(rail,"",37,y+29,416,33,14,false,true);rail.AccessibleName=title;
+  if(note!=null)Put(new Label(),note,42,y+61,405,21,13,false,true);
  }
  void Put(Control c,string t,int x,int y,int w,int h,int size,bool bold=false,bool card=false){
   c.Text=t;c.SetBounds(Px(x),Px(y),Px(w),Px(h));c.Font=new Font(bold?"Segoe UI Semibold":"Segoe UI",size*zoom,FontStyle.Regular,GraphicsUnit.Pixel);
@@ -103,8 +110,8 @@ partial class Pulse {
  void Design(){
   SuspendLayout();DoubleBuffered=true;
   Text="PenRipple  v"+Current.ToString(3);BackColor=Paper;ForeColor=Black;
-  zoom=Math.Min(GetDpiForSystem()/96f,Math.Min((Screen.PrimaryScreen.WorkingArea.Height-100)/682f,(Screen.PrimaryScreen.WorkingArea.Width-30)/490f));
-  ClientSize=new Size(Px(490),Px(682));FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;
+  zoom=Math.Min(GetDpiForSystem()/96f,Math.Min((Screen.PrimaryScreen.WorkingArea.Height-100)/810f,(Screen.PrimaryScreen.WorkingArea.Width-30)/490f));
+  ClientSize=new Size(Px(490),Px(810));FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;
   StartPosition=FormStartPosition.CenterScreen;AutoScaleMode=AutoScaleMode.None;
   using(var bmp=new Bitmap(48,48)){
    using(var g=Graphics.FromImage(bmp)){
@@ -120,39 +127,39 @@ partial class Pulse {
   enabled.CheckedChanged+=delegate{settings.SetValue("On",enabled.Checked?1:0);Stop();};
   Put(meter,"Tap or draw here",24,74,442,134,16);
   Put(state,"Touch the pad with your pen to connect.",25,210,442,40,14);
-  Put(new Label(),"Intensity",42,267,148,36,19,true,true);
-  Put(mode,"",176,270,196,32,14,false,true);
-  Put(amount,"",372,261,76,44,25,true,true);amount.TextAlign=ContentAlignment.MiddleRight;
-  Put(new Label(),"Taps use this exact level. Drawing also responds to pressure.",42,298,408,25,13,false,true);Put(strength,"",37,324,416,38,14,false,true);
-  Put(new Label(),"Drawing minimum",42,369,305,32,17,true,true);
-  Put(minimum,"",369,367,79,37,19,true,true);minimum.TextAlign=ContentAlignment.MiddleRight;
-  Put(floor,"",37,410,416,36,14,false,true);
-    Put(hint,"",42,458,298,42,14,false,true);
-  var test=new Button();Put(test,"Test min",348,461,98,35,14,true,true);
+  Row("Tap vibration","First contact only. Set to 0% for silent taps.",taps,tapAmount,260);
+  Row("Drawing intensity","Moving strokes respond to pressure. 100% stays at full power.",strength,amount,350);
+  Row("Drawing minimum",null,floor,minimum,440);
+  Put(hint,"",42,501,295,29,13,false,true);
+  var test=new Button();Put(test,"Test min",348,500,98,31,14,true,true);
+  Row("Hold vibration","Steady vibration when the pen rests in place.",stationary,holdAmount,542);
   test.FlatStyle=FlatStyle.Flat;test.FlatAppearance.BorderColor=Color.LightGray;test.Cursor=Cursors.Hand;
   test.Click+=delegate{PreviewMinimum();};
   save.Tick+=delegate{SaveLevels();};
-  strength.AccessibleName="Intensity";floor.AccessibleName="Drawing minimum";floor.Maximum=80;
+  floor.AccessibleName="Drawing minimum";floor.Maximum=80;
   strength.Value=(int)settings.GetValue("Strength",75);floor.Value=(int)settings.GetValue("Floor",40);
-  strength.ValueChanged+=delegate{Changed();if(strength.Value==0)Stop();};
+  taps.Value=(int)settings.GetValue("TapLevel",strength.Value);stationary.Value=(int)settings.GetValue("HoldLevel",strength.Value);
+  taps.ValueChanged+=delegate{Changed();};stationary.ValueChanged+=delegate{Changed();};
+  strength.ValueChanged+=delegate{Changed();};
   floor.ValueChanged+=delegate{Changed();};ShowAmount();
-  Put(startup,"Start with Windows",29,521,434,40,15);
-  Put(autoBox,"Automatic updates",29,564,434,40,15);
+  Put(startup,"Start with Windows",29,641,434,40,15);
+  Put(autoBox,"Automatic updates",29,682,434,40,15);
   using(var key=Registry.CurrentUser.OpenSubKey(Run))startup.Checked=key!=null && key.GetValue("PenRipple")!=null;
   startup.CheckedChanged+=delegate{try{using(var key=Registry.CurrentUser.CreateSubKey(Run)){
    if(startup.Checked)key.SetValue("PenRipple","\""+Application.ExecutablePath+"\" /tray");else key.DeleteValue("PenRipple",false);
   }}catch(Exception ex){state.Text=ex.Message;}};
-  Put(updateLine,"Not checked yet",26,618,274,46,14);
-  Put(check,"Check for updates",303,622,160,38,14,true);check.FlatStyle=FlatStyle.Flat;check.FlatAppearance.BorderColor=Color.FromArgb(196,195,190);check.Cursor=Cursors.Hand;
+  Put(updateLine,"Not checked yet",26,742,274,46,14);
+  Put(check,"Check for updates",303,746,160,38,14,true);check.FlatStyle=FlatStyle.Flat;check.FlatAppearance.BorderColor=Color.FromArgb(196,195,190);check.Cursor=Cursors.Hand;
   check.Click+=delegate{CheckUpdates(true);};
   ResumeLayout();
  }
  protected override void OnPaint(PaintEventArgs e){
   base.OnPaint(e);var g=e.Graphics;Prepare(g);
-  Round(g,Orange,25,20,34,34,9);using(var pen=new Pen(Color.White,1.8f))for(int i=0;i<3;i++)g.DrawEllipse(pen,31+i*4,26+i*4,22-i*8,22-i*8);Round(g,Color.White,24,253,442,255,20);
-  using(var p=new Pen(Color.FromArgb(224,223,218))){g.DrawLine(p,43,365,447,365);g.DrawLine(p,28,611,462,611);}
+  Round(g,Orange,25,20,34,34,9);using(var pen=new Pen(Color.White,1.8f))for(int i=0;i<3;i++)g.DrawEllipse(pen,31+i*4,26+i*4,22-i*8,22-i*8);Round(g,Color.White,24,253,442,380,20);
+  using(var p=new Pen(Color.FromArgb(224,223,218))){foreach(int y in new[]{346,436,538})g.DrawLine(p,43,y,447,y);g.DrawLine(p,28,734,462,734);}
  }
 }
+
 
 
 

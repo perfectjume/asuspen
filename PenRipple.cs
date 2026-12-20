@@ -64,7 +64,7 @@ partial class Pulse:Form {
   playing=false;
  }
  void Send(SimpleHapticsControllerFeedback f,double value){
-  if(f==null || motor==null || !enabled.Checked || strength.Value==0)return;
+  if(f==null || motor==null || !enabled.Checked || value<=0)return;
   try{
    if(motor.IsIntensitySupported)motor.SendHapticFeedback(f,value);else motor.SendHapticFeedback(f);
    playing=true;level=value;refresh=Environment.TickCount;
@@ -72,9 +72,27 @@ partial class Pulse:Form {
  }
  void Contact(bool pressed,double p){
   last=Environment.TickCount;pressure=Math.Min(1,p);
-  if(pressed && !down){previewing=false;began=last;sustained=false;events++;Send(tap??hold,TapIntensity(strength.Value));}
+  if(pressed && !down){if(previewing)Stop();previewing=false;hidPos=winPos=moved=false;began=last;sustained=false;events++;Send(tap??hold,TapIntensity(taps.Value));}
   if(!pressed && down){if(last-began>=42 || tap==null)Stop();else playing=false;}
   down=pressed;
+ }
+ bool hidPos,winPos,moved;
+ int hx,hy,wx,wy,motionAt;
+ void Position(int x,int y,bool hid){
+  if(!down)return;
+  int a=hid?hx:wx,b=hid?hy:wy;
+  bool known=hid?hidPos:winPos;
+  if(known && Math.Abs((long)x-a)<(hid?12:3) && Math.Abs((long)y-b)<(hid?12:3))return;
+  if(known){motionAt=Environment.TickCount;moved=true;}
+  if(hid){hx=x;hy=y;hidPos=true;}else{wx=x;wy=y;winPos=true;}
+ }
+ static int Phase(int age,bool motion,int idle){
+  if(age<42)return 0;
+  if(motion && idle<170)return 1;
+  return age>=170?2:0;
+ }
+ static double Output(int phase,int tapLevel,int drawLevel,int minimum,int holdLevel,double p){
+  return phase==0?TapIntensity(tapLevel):phase==1?Scale(drawLevel,p,minimum):holdLevel/100.0;
  }
  static double TapIntensity(int intensity){return intensity/100.0;}
  static double Scale(int intensity,double p,int minimum=40){
@@ -85,7 +103,9 @@ partial class Pulse:Form {
   return low+(1-low)*raw;
  }
  static bool TestCurve(){
+  if(Phase(10,true,0)!=0 || Phase(80,true,10)!=1 || Phase(220,true,180)!=2 || Phase(220,false,0)!=2)return false;
   for(int i=0;i<=100;i++)for(int j=0;j<=100;j++){
+   if(Output(0,i,j,j,j,.5)!=i/100.0 || Output(2,j,j,j,i,.5)!=i/100.0 || Output(1,j,i,25,j,.5)!=Scale(i,.5,25))return false;
    if(TapIntensity(i)!=i/100.0)return false;
    double p=j/100.0,v=Scale(i,p);
    if(v>1 || (i==0 && v!=0) || (i>0 && (v<=.40 || v<=Scale(i-1,p))))return false;
@@ -99,8 +119,11 @@ partial class Pulse:Form {
   if(previewing && now-previewAt>=250){previewing=false;Stop();}
   if(down && now-last>1200){down=false;Stop();}
   if(down && now-began>=42 && motor!=null){
-   double v=Scale(strength.Value,pressure,floor.Value);
-   if(!playing || now-refresh>=(hold==null?85:650) || (motor.IsIntensitySupported && Math.Abs(level-v)>(strength.Value<15?.003:.025) && now-refresh>=35) || !sustained){Send(hold??tap,v);sustained=true;}
+   int phase=Phase(now-began,moved,now-motionAt);
+   double v=Output(phase,taps.Value,strength.Value,floor.Value,stationary.Value,pressure);
+   if(phase==0 || v<=0){Stop();sustained=false;}
+   else
+   if(!playing || now-refresh>=(hold==null?85:650) || (motor.IsIntensitySupported && Math.Abs(level-v)>(phase==2?.001:strength.Value<15?.003:.025) && now-refresh>=35) || !sustained){Send(hold??tap,v);sustained=true;}
   }
   string s=down?"Pressure   "+pressure.ToString("P0"):"Tap or draw here";
   if(meter.Text!=s){meter.Text=s;meter.Invalidate();}
@@ -125,6 +148,8 @@ partial class Pulse:Form {
    bool valid=HidP_GetUsageValue(0,13,0,48,out p,data,report,size)>=0;
    bool keys=HidP_GetUsages(0,13,0,buttons,ref count,data,report,size)>=0;
    if(valid || keys)Contact(keys?Array.IndexOf(buttons,(ushort)66,0,(int)count)>=0:p>0,valid?(double)p/maximum:.5);
+   uint x,y;
+   if(down && HidP_GetUsageValue(0,1,0,48,out x,data,report,size)>=0 && HidP_GetUsageValue(0,1,0,49,out y,data,report,size)>=0)Position((int)x,(int)y,true);
   }
  }
  protected override void WndProc(ref Message m){
@@ -135,8 +160,10 @@ partial class Pulse:Form {
     if(GetPointerPenInfo(id,info)){
      bool fresh=motor==null;
      if((fresh && m.Msg!=0x245) || (m.Msg==0x246 && !down))Bind(id);
-     if(fresh && motor!=null && down)Send(tap??hold,TapIntensity(strength.Value));
+     if(fresh && motor!=null && down)Send(tap??hold,TapIntensity(taps.Value));
      if(m.Msg!=0x249)Contact((BitConverter.ToInt32(info,12)&4)!=0,BitConverter.ToUInt32(info,IntPtr.Size==8?104:96)/1024.0);
+     int xy=IntPtr.Size==8?32:24;
+     if(m.Msg!=0x249)Position(BitConverter.ToInt32(info,xy),BitConverter.ToInt32(info,xy+4),false);
     }
    }
   }catch(Exception ex){state.Text="Pen input error "+ex.HResult.ToString("X");}
@@ -158,6 +185,7 @@ partial class Pulse:Form {
   }return 0;
  }
 }
+
 
 
 
